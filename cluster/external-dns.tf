@@ -1,6 +1,6 @@
 module "external_dns_irsa" {
   source  = "terraform-aws-modules/iam/aws//modules/iam-role-for-service-accounts"
-  version = "6.11.1"
+  version = "6.11.2"
 
   count = var.enable_route53 ? 1 : 0
 
