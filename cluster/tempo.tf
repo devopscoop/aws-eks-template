@@ -153,7 +153,7 @@ module "tempo_irsa" {
 
   count = var.enable_tempo ? 1 : 0
 
-  name            = "tempo"
+  name            = "${local.name}-tempo"
   use_name_prefix = false
 
   policies = {

@@ -188,7 +188,7 @@ module "harbor_registry_irsa" {
 
   count = var.enable_harbor ? 1 : 0
 
-  name            = "harbor-registry"
+  name            = "${local.name}-harbor-registry"
   use_name_prefix = false
 
   policies = {
@@ -272,7 +272,7 @@ module "harbor_core_irsa" {
 
   count = var.enable_harbor && var.enable_harbor_ecr_proxy ? 1 : 0
 
-  name            = "harbor-core"
+  name            = "${local.name}-harbor-core"
   use_name_prefix = false
 
   policies = {

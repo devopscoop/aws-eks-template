@@ -4,7 +4,7 @@ module "cert_manager_irsa" {
 
   count = var.enable_route53 ? 1 : 0
 
-  name            = "cert-manager"
+  name            = "${local.name}-cert-manager"
   use_name_prefix = false
 
   attach_cert_manager_policy    = true

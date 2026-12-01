@@ -222,7 +222,7 @@ module "cnpg_db_irsa" {
 
   for_each = local.cnpg_databases
 
-  name            = each.value
+  name            = "${local.name}-${each.value}"
   use_name_prefix = false
 
   policies = {

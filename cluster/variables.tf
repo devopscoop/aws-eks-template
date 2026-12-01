@@ -98,6 +98,10 @@ variable "create_route53_zone" {
   type    = bool
   default = true
 }
+variable "create_cni_ipv6_iam_policy" {
+  type        = bool
+  description = "Creates the account-level AmazonEKS_CNI_IPv6_Policy IAM policy that the node roles attach (main.tf). Its name is fixed, so only one cluster per AWS account can create it: set true on the first cluster in an account and false on every other. Destroying the cluster that owns it breaks the others, so move ownership first."
+}
 variable "create_spot_service_linked_role" {
   type        = bool
   description = "Creates the account-level AWSServiceRoleForEC2Spot service-linked role that spot NodePools depend on. Set false if the account already has it (any prior spot use creates it implicitly) or another stack manages it — see cluster/karpenter.tf."

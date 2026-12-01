@@ -3,7 +3,7 @@ module "image_reflector_controller_irsa" {
   version = "6.11.2"
   count   = var.enable_image_reflector_controller ? 1 : 0
 
-  name            = "flux-image-reflector-controller"
+  name            = "${local.name}-flux-image-reflector-controller"
   use_name_prefix = false
 
   oidc_providers = {

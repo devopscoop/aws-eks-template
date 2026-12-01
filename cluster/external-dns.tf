@@ -4,7 +4,7 @@ module "external_dns_irsa" {
 
   count = var.enable_route53 ? 1 : 0
 
-  name            = "external-dns"
+  name            = "${local.name}-external-dns"
   use_name_prefix = false
 
   attach_external_dns_policy    = true

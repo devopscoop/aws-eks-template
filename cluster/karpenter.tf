@@ -65,8 +65,10 @@ module "karpenter" {
 
   # The role name is what the eks.amazonaws.com/role-arn annotation in
   # fluxcd-template (apps/karpenter/values.yaml) points at; keep them in sync.
-  # The module default is "KarpenterController" with a name prefix.
-  iam_role_name            = "karpenter"
+  # Prefixed with the cluster name, like every IAM role in this repo, so
+  # several clusters can share one AWS account. The module default is
+  # "KarpenterController" with a name prefix.
+  iam_role_name            = "${local.name}-karpenter"
   iam_role_use_name_prefix = false
 
   iam_role_override_assume_policy_documents = [
@@ -77,14 +79,15 @@ module "karpenter" {
   create_pod_identity_association = false
 
   # The node role's CNI policy must match the cluster's IP family: main.tf
-  # sets ip_family = "ipv6", and its create_cni_ipv6_iam_policy = true creates
-  # the account-level AmazonEKS_CNI_IPv6_Policy that this setting attaches.
+  # sets ip_family = "ipv6", and this setting attaches the account-level
+  # AmazonEKS_CNI_IPv6_Policy (created by whichever cluster in the account
+  # has create_cni_ipv6_iam_policy = true).
   cluster_ip_family = "ipv6"
 
-  # Predictable, cluster-agnostic name for EC2NodeClass spec.role references
-  # in fluxcd-template, consistent with the static names used by the other
-  # roles in this repo. The module default is "Karpenter-<cluster_name>".
-  node_iam_role_name            = "karpenter-node"
+  # Predictable "<cluster>-karpenter-node" name for EC2NodeClass spec.role
+  # references in fluxcd-template (apps/karpenter-custom-resources), keep
+  # them in sync. The module default is "Karpenter-<cluster_name>".
+  node_iam_role_name            = "${local.name}-karpenter-node"
   node_iam_role_use_name_prefix = false
 
   # "<cluster>-karpenter-interruption" so the queue is recognizable in the

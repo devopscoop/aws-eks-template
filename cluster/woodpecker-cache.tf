@@ -136,7 +136,7 @@ module "woodpecker_cache_irsa" {
 
   count = var.enable_woodpecker_cache ? 1 : 0
 
-  name            = "woodpecker-cache"
+  name            = "${local.name}-woodpecker-cache"
   use_name_prefix = false
 
   policies = {

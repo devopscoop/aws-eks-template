@@ -236,7 +236,7 @@ Based on <https://github.com/aws-ia/terraform-aws-eks-blueprints/tree/246f26025e
              - op: add
                path: /metadata/annotations
                value:
-                 eks.amazonaws.com/role-arn: "arn:aws:iam::840602510280:role/flux-image-reflector-controller"
+                 eks.amazonaws.com/role-arn: "arn:aws:iam::840602510280:role/project1-dev-flux-image-reflector-controller"
            target:
              kind: ServiceAccount
              name: image-reflector-controller
