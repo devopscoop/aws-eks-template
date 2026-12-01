@@ -47,6 +47,10 @@ variable "eks_addon_version_snapshot-controller" {
 variable "eks_addon_version_vpc-cni" {
   type = string
 }
+variable "keep_unprefixed_iam_roles" {
+  type        = bool
+  description = "Keeps the old, unprefixed IAM roles (cert-manager, karpenter-node, ...) alongside the <cluster_name>-prefixed ones, so a cluster created before the roles were prefixed can switch over without downtime (iam-role-names.tf). False for every new cluster: the unprefixed names collide between clusters in one AWS account."
+}
 variable "node_group_generations" {
   type = map(object({
     instance_types = list(string)

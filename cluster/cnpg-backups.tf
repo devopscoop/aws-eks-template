@@ -220,19 +220,26 @@ module "cnpg_db_irsa" {
   source  = "terraform-aws-modules/iam/aws//modules/iam-role-for-service-accounts"
   version = "6.11.2"
 
-  for_each = local.cnpg_databases
+  # One role per database per name in local.iam_role_name_prefixes
+  # (iam-role-names.tf). The unprefixed role keeps the bare app key it has
+  # always had in state, so no moved block is needed however many databases
+  # a fork has added; the prefixed role is keyed "current/<app>".
+  for_each = merge(
+    { for app, sa in local.cnpg_databases : "current/${app}" => { app = app, service_account = sa, role_name = "${local.name}-${sa}" } },
+    var.keep_unprefixed_iam_roles ? { for app, sa in local.cnpg_databases : app => { app = app, service_account = sa, role_name = sa } } : {},
+  )
 
-  name            = "${local.name}-${each.value}"
+  name            = each.value.role_name
   use_name_prefix = false
 
   policies = {
-    backups_s3 = aws_iam_policy.cnpg_db_backups_s3[each.key].arn
+    backups_s3 = aws_iam_policy.cnpg_db_backups_s3[each.value.app].arn
   }
 
   oidc_providers = {
     main = {
       provider_arn               = module.eks.oidc_provider_arn
-      namespace_service_accounts = ["${each.key}:${each.value}"]
+      namespace_service_accounts = ["${each.value.app}:${each.value.service_account}"]
     }
   }
 }
@@ -494,5 +501,5 @@ output "cnpg_db_backup_bucket_names" {
 
 output "cnpg_db_role_arns" {
   description = "IRSA role ARNs for the CNPG instance ServiceAccounts, keyed by app. Set as the eks.amazonaws.com/role-arn annotation in the Cluster serviceAccountTemplate in apps/<app>/db-cluster.yaml in fluxcd-template."
-  value       = { for k, m in module.cnpg_db_irsa : k => m.arn }
+  value       = { for app in keys(local.cnpg_databases) : app => module.cnpg_db_irsa["current/${app}"].arn }
 }

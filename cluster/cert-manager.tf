@@ -2,9 +2,9 @@ module "cert_manager_irsa" {
   source  = "terraform-aws-modules/iam/aws//modules/iam-role-for-service-accounts"
   version = "6.11.2"
 
-  count = var.enable_route53 ? 1 : 0
+  for_each = var.enable_route53 ? local.iam_role_name_prefixes : {}
 
-  name            = "${local.name}-cert-manager"
+  name            = "${each.value}cert-manager"
   use_name_prefix = false
 
   attach_cert_manager_policy    = true
@@ -20,5 +20,5 @@ module "cert_manager_irsa" {
 
 output "cert_manager_role_arn" {
   description = "IRSA role ARN for cert-manager's ServiceAccount. Set this as the eks.amazonaws.com/role-arn annotation on the cert-manager ServiceAccount in fluxcd-template."
-  value       = var.enable_route53 ? module.cert_manager_irsa[0].arn : null
+  value       = var.enable_route53 ? module.cert_manager_irsa["current"].arn : null
 }

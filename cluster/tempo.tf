@@ -151,9 +151,9 @@ module "tempo_irsa" {
   source  = "terraform-aws-modules/iam/aws//modules/iam-role-for-service-accounts"
   version = "6.11.2"
 
-  count = var.enable_tempo ? 1 : 0
+  for_each = var.enable_tempo ? local.iam_role_name_prefixes : {}
 
-  name            = "${local.name}-tempo"
+  name            = "${each.value}tempo"
   use_name_prefix = false
 
   policies = {
@@ -177,5 +177,5 @@ output "tempo_bucket_name" {
 
 output "tempo_role_arn" {
   description = "IRSA role ARN for the tempo ServiceAccount. Set this as the eks.amazonaws.com/role-arn annotation on the tempo ServiceAccount in fluxcd-template."
-  value       = one(module.tempo_irsa[*].arn)
+  value       = var.enable_tempo ? module.tempo_irsa["current"].arn : null
 }

@@ -57,9 +57,59 @@ data "aws_iam_policy_document" "karpenter_controller_assume_role" {
   }
 }
 
+locals {
+  karpenter_queue_name = "${module.eks.cluster_name}-karpenter-interruption"
+}
+
+# Attached to both controller roles while keep_unprefixed_iam_roles is on
+# (iam-role-names.tf). Either controller role may be running against either
+# node role, depending on which of the karpenter pods and the EC2NodeClass
+# fluxcd-template has switched so far, so each may pass both node roles. The
+# legacy controller role also needs the interruption queue, which only the
+# "current" module instance creates and grants.
+#
+# A separate policy rather than the module's iam_policy_statements, so the
+# module's already large controller policy stays clear of the 6,144 character
+# limit on managed policies.
+data "aws_iam_policy_document" "karpenter_role_switchover" {
+  count = var.keep_unprefixed_iam_roles ? 1 : 0
+
+  statement {
+    sid       = "AllowPassingEitherNodeRole"
+    actions   = ["iam:PassRole"]
+    resources = [for prefix in values(local.iam_role_name_prefixes) : "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/${prefix}karpenter-node"]
+
+    condition {
+      test     = "StringEquals"
+      variable = "iam:PassedToService"
+      values   = ["ec2.amazonaws.com"]
+    }
+  }
+
+  statement {
+    sid       = "AllowInterruptionQueueActions"
+    actions   = ["sqs:DeleteMessage", "sqs:GetQueueUrl", "sqs:ReceiveMessage"]
+    resources = ["arn:aws:sqs:${var.region}:${data.aws_caller_identity.current.account_id}:${local.karpenter_queue_name}"]
+  }
+}
+
+resource "aws_iam_policy" "karpenter_role_switchover" {
+  count = var.keep_unprefixed_iam_roles ? 1 : 0
+
+  name        = "${local.name}-karpenter-role-switchover"
+  description = "Lets both Karpenter controller roles work with both node roles while the unprefixed IAM roles are being retired"
+  policy      = data.aws_iam_policy_document.karpenter_role_switchover[0].json
+}
+
 module "karpenter" {
   source  = "terraform-aws-modules/eks/aws//modules/karpenter"
   version = "21.30.2"
+
+  # "current" is the real thing. "legacy" exists only while
+  # keep_unprefixed_iam_roles is on (iam-role-names.tf) and holds just the
+  # old, unprefixed controller role, node role and node access entry, so
+  # running pods and nodes keep working until fluxcd-template has switched.
+  for_each = local.iam_role_name_prefixes
 
   cluster_name = module.eks.cluster_name
 
@@ -68,8 +118,13 @@ module "karpenter" {
   # Prefixed with the cluster name, like every IAM role in this repo, so
   # several clusters can share one AWS account. The module default is
   # "KarpenterController" with a name prefix.
-  iam_role_name            = "${local.name}-karpenter"
+  iam_role_name            = "${each.value}karpenter"
   iam_role_use_name_prefix = false
+
+  # Only while both sets of roles exist; see the policy's own comment.
+  iam_role_policies = var.keep_unprefixed_iam_roles ? {
+    role_switchover = aws_iam_policy.karpenter_role_switchover[0].arn
+  } : {}
 
   iam_role_override_assume_policy_documents = [
     data.aws_iam_policy_document.karpenter_controller_assume_role.json
@@ -87,7 +142,7 @@ module "karpenter" {
   # Predictable "<cluster>-karpenter-node" name for EC2NodeClass spec.role
   # references in fluxcd-template (apps/karpenter-custom-resources), keep
   # them in sync. The module default is "Karpenter-<cluster_name>".
-  node_iam_role_name            = "${local.name}-karpenter-node"
+  node_iam_role_name            = "${each.value}karpenter-node"
   node_iam_role_use_name_prefix = false
 
   # "<cluster>-karpenter-interruption" so the queue is recognizable in the
@@ -98,7 +153,11 @@ module "karpenter" {
   # in sync; the cluster-name prefix is rewritten by both repos' placeholder
   # replacement on fork. The queue age alarm in cloudwatch-alarms.tf
   # references it through module.karpenter.queue_name, so it follows along.
-  queue_name = "${module.eks.cluster_name}-karpenter-interruption"
+  #
+  # One queue per cluster: the "legacy" instance creates none, and its
+  # controller role is granted this one by the switchover policy above.
+  enable_spot_termination = each.key == "current"
+  queue_name              = local.karpenter_queue_name
 }
 
 # EC2 refuses spot requests until the account-level AWSServiceRoleForEC2Spot
@@ -127,15 +186,15 @@ resource "aws_iam_service_linked_role" "spot" {
 
 output "karpenter_role_arn" {
   description = "IRSA role ARN for the Karpenter controller ServiceAccount. Set this as the eks.amazonaws.com/role-arn annotation in fluxcd-template (apps/karpenter/values.yaml, eks marker block)."
-  value       = module.karpenter.iam_role_arn
+  value       = module.karpenter["current"].iam_role_arn
 }
 
 output "karpenter_node_iam_role_name" {
   description = "IAM role name for Karpenter-launched nodes. Set this as spec.role in EC2NodeClass resources in fluxcd-template (apps/karpenter-custom-resources)."
-  value       = module.karpenter.node_iam_role_name
+  value       = module.karpenter["current"].node_iam_role_name
 }
 
 output "karpenter_interruption_queue_name" {
   description = "SQS queue name for interruption handling. Set this as settings.interruptionQueue in fluxcd-template (apps/karpenter/values.yaml)."
-  value       = module.karpenter.queue_name
+  value       = module.karpenter["current"].queue_name
 }

@@ -102,7 +102,7 @@ resource "aws_cloudwatch_metric_alarm" "karpenter_interruption_queue_age" {
   statistic   = "Maximum"
 
   dimensions = {
-    QueueName = module.karpenter.queue_name
+    QueueName = module.karpenter["current"].queue_name
   }
 
   comparison_operator = "GreaterThanOrEqualToThreshold"

@@ -49,6 +49,11 @@ enable_woodpecker_cache = false
 # fluxcd-template, and makes every image in the account's ECR (in this region)
 # pullable by anything that can reach Harbor.
 enable_harbor_ecr_proxy = false
+# Only for clusters created before the IAM roles were prefixed with the
+# cluster name: set true to keep the old unprefixed roles next to the new
+# ones while fluxcd-template switches over, then back to false. The steps are
+# in cluster/iam-role-names.tf. New clusters leave this false.
+keep_unprefixed_iam_roles = false
 # Set false if another cluster in this AWS account already created the
 # account-level AmazonEKS_CNI_IPv6_Policy; see module.eks in cluster/main.tf.
 create_cni_ipv6_iam_policy = true
