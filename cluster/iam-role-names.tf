@@ -5,19 +5,8 @@
 # clusters can share one AWS account. The roles used to have static names
 # (cert-manager, karpenter-node, ...). Renaming an IAM role replaces it, and a
 # running pod keeps the role ARN it started with, so a cluster created with the
-# old names switches over in three steps:
-#
-#   1. Set keep_unprefixed_iam_roles = true in terraform.tfvars and apply. The
-#      plan must only add the prefixed roles and update the Karpenter
-#      controller policy in place: no role is destroyed or replaced.
-#   2. In fluxcd-template, point the eks.amazonaws.com/role-arn annotations
-#      and the EC2NodeClass spec.role at the prefixed names. Restart the
-#      workloads that use the roles, since an annotation change alone does not
-#      restart pods, and wait for Karpenter to replace its nodes (the role
-#      change drifts them).
-#   3. Set keep_unprefixed_iam_roles = false and apply, which deletes the old
-#      roles. Check first that nothing still uses them: no node launched with
-#      karpenter-node, and RoleLastUsed on each old role has stopped moving.
+# old names keeps both sets of roles while it switches over, controlled by
+# keep_unprefixed_iam_roles. The steps are in UPGRADING.md, under v2.
 #
 # A new cluster never has the old names; it leaves the variable false. Two
 # clusters in one account cannot both have it true.

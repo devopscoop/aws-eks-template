@@ -27,7 +27,7 @@ Only AWS infrastructure lives here. Everything that runs *inside* Kubernetes (He
 
 - **Never add a `kubernetes`, `helm`, or `kubectl` provider to `cluster/`.** It may work from a laptop and will fail in CI. This constraint caused a major refactor already; the long comment on that setting explains it.
 - The pattern for any in-cluster workload that needs AWS permissions is: create the IRSA role here, `output` its ARN, then paste that ARN into the matching `eks.amazonaws.com/role-arn` ServiceAccount annotation in fluxcd-template. See `cert-manager.tf`, `external-dns.tf`, `aws-load-balancer-controller.tf`, `image-reflector-controller.tf`, and the IRSA half of `tempo.tf` — they are all the same 20-line shape.
-- Every IAM role is named `<cluster_name>-<name>` so several clusters can share one AWS account. A role module takes `for_each = local.iam_role_name_prefixes` and `name = "${each.value}<name>"`, and everything else refers to its `["current"]` instance. `cluster/iam-role-names.tf` explains the `legacy` instance and how a cluster with the old unprefixed names switches over.
+- Every IAM role is named `<cluster_name>-<name>` so several clusters can share one AWS account. A role module takes `for_each = local.iam_role_name_prefixes` and `name = "${each.value}<name>"`, and everything else refers to its `["current"]` instance. `cluster/iam-role-names.tf` explains the `legacy` instance, and `UPGRADING.md` (v2) has the steps a cluster with the old unprefixed names follows to switch over.
 - Outputs are this repo's interface with fluxcd-template (`efs_id`, `tempo_bucket_name`, the `*_role_arn`s). Every one of them has a `description` naming the file it gets pasted into; keep that true when adding outputs.
 
 Human cluster access comes from `local.sso_access_entries` in `data.tf`, which discovers `AWSReservedSSO_*` role ARNs by regex because those ARNs have a dynamic suffix. Add new permission sets there rather than hardcoding ARNs into `access_entries` in `main.tf`. Read-only SSO roles are also put in a `cluster-viewers` Kubernetes group so fluxcd-template can bind them to CRD view rights.
@@ -43,6 +43,19 @@ New code must use those exact literals for those four concepts, or a fork will s
 ### Variables
 
 `variables.tf` declares types and descriptions only — **no defaults**. Every value lives in `terraform.tfvars` so there is one place to look. `cluster_name` and `region` appear in both `bootstrap/terraform.tfvars` and `cluster/terraform.tfvars` and must match.
+
+### Versions and breaking changes
+
+Releases are signed git tags, `vMAJOR.MINOR.PATCH`. Cluster repos upgrade by merging tags, one major version at a time (`UPGRADING.md`).
+
+A change is **breaking** when applying it to an existing cluster, with no other action, would replace or delete something the cluster depends on, or when it needs a coordinated change in fluxcd-template. A breaking change must:
+
+- ship as add, switch, remove: the release that adds the new thing keeps the old one behind a variable, and a later major version removes it. Never rename in one step.
+- add a section for the new major version to `UPGRADING.md`, with the exact steps and what the plan must and must not show.
+- raise the number in the `template_major_version` validation in `cluster/variables.tf` (condition and error message) and in `cluster/terraform.tfvars`. This is what stops a fork from applying the change by merging `main`.
+- be tagged `vN.0.0` once merged. Everything else gets a minor or patch tag.
+
+A new required variable is not breaking by itself, but say in `UPGRADING.md` what value an existing cluster needs when the safe value differs from the template's.
 
 ## Commands
 

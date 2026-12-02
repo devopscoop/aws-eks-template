@@ -1,3 +1,8 @@
+# The major version of aws-eks-template this cluster is on. The plan fails if
+# it differs from the one the code expects. Only change it when UPGRADING.md
+# tells you to.
+template_major_version = 2
+
 bucket = "project1-dev-tf-state-us-east-2"
 
 # These should be the same as the ones in bootstrap/terraform.tfvars.
@@ -52,7 +57,7 @@ enable_harbor_ecr_proxy = false
 # Only for clusters created before the IAM roles were prefixed with the
 # cluster name: set true to keep the old unprefixed roles next to the new
 # ones while fluxcd-template switches over, then back to false. The steps are
-# in cluster/iam-role-names.tf. New clusters leave this false.
+# in UPGRADING.md, under v2. New clusters leave this false.
 keep_unprefixed_iam_roles = false
 # Set false if another cluster in this AWS account already created the
 # account-level AmazonEKS_CNI_IPv6_Policy; see module.eks in cluster/main.tf.

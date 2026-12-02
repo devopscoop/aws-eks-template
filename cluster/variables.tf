@@ -49,7 +49,7 @@ variable "eks_addon_version_vpc-cni" {
 }
 variable "keep_unprefixed_iam_roles" {
   type        = bool
-  description = "Keeps the old, unprefixed IAM roles (cert-manager, karpenter-node, ...) alongside the <cluster_name>-prefixed ones, so a cluster created before the roles were prefixed can switch over without downtime (iam-role-names.tf). False for every new cluster: the unprefixed names collide between clusters in one AWS account."
+  description = "Keeps the old, unprefixed IAM roles (cert-manager, karpenter-node, ...) alongside the <cluster_name>-prefixed ones, so a cluster created before the roles were prefixed can switch over without downtime (UPGRADING.md, v2). False for every new cluster: the unprefixed names collide between clusters in one AWS account."
 }
 variable "node_group_generations" {
   type = map(object({
@@ -120,6 +120,15 @@ variable "replica_region" {
 }
 variable "region" {
   type = string
+}
+variable "template_major_version" {
+  type        = number
+  description = "The major version of aws-eks-template this cluster is on. A new major version has a breaking change, and this stops it being applied by accident: follow the steps for that version in UPGRADING.md, which say when to raise this number. Never raise it by more than one at a time."
+
+  validation {
+    condition     = var.template_major_version == 2
+    error_message = "This code is aws-eks-template v2, but template_major_version in terraform.tfvars is ${var.template_major_version}. Applying it as-is could replace or delete resources your cluster depends on. Follow UPGRADING.md, one major version at a time."
+  }
 }
 variable "tags_git_repo" {
   type        = string

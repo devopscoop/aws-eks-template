@@ -249,6 +249,10 @@ Based on <https://github.com/aws-ia/terraform-aws-eks-blueprints/tree/246f26025e
 
 The `examples` directory has additional code to build more AWS resources if you need them.
 
+## Upgrading a cluster
+
+Releases are tagged `vMAJOR.MINOR.PATCH`, and a new major version has a breaking change. To bring a cluster repo up to a newer version of this template, follow [UPGRADING.md](UPGRADING.md): it is one major version at a time, and `tofu plan` refuses to run across a major version until you have set `template_major_version`.
+
 ## Destroying a cluster
 
 To destroy a cluster, add `-destroy` to the `tofu plan` and `tofu apply` lines in the `.github/workflows/opentofu-aws-eks.yml` file.
