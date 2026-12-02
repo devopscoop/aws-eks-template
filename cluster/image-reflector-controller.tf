@@ -1,6 +1,6 @@
 module "image_reflector_controller_irsa" {
   source   = "terraform-aws-modules/iam/aws//modules/iam-role-for-service-accounts"
-  version  = "6.11.2"
+  version  = "6.11.3"
   for_each = var.enable_image_reflector_controller ? local.iam_role_name_prefixes : {}
 
   name            = "${each.value}flux-image-reflector-controller"

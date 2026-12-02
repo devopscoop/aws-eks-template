@@ -132,7 +132,7 @@ resource "aws_iam_policy" "woodpecker_cache_s3" {
 # cache plugin that reads the AWS SDK credential chain; confirm s3-cache does.
 module "woodpecker_cache_irsa" {
   source  = "terraform-aws-modules/iam/aws//modules/iam-role-for-service-accounts"
-  version = "6.11.2"
+  version = "6.11.3"
 
   for_each = var.enable_woodpecker_cache ? local.iam_role_name_prefixes : {}
 

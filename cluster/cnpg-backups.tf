@@ -218,7 +218,7 @@ resource "aws_iam_policy" "cnpg_db_backups_s3" {
 
 module "cnpg_db_irsa" {
   source  = "terraform-aws-modules/iam/aws//modules/iam-role-for-service-accounts"
-  version = "6.11.2"
+  version = "6.11.3"
 
   # One role per database per name in local.iam_role_name_prefixes
   # (iam-role-names.tf). The unprefixed role keeps the bare app key it has

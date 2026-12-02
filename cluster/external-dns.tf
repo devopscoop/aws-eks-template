@@ -1,6 +1,6 @@
 module "external_dns_irsa" {
   source  = "terraform-aws-modules/iam/aws//modules/iam-role-for-service-accounts"
-  version = "6.11.2"
+  version = "6.11.3"
 
   for_each = var.enable_route53 ? local.iam_role_name_prefixes : {}
 
