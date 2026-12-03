@@ -120,10 +120,16 @@ module "eks" {
     }
   }
 
-  name                       = local.name
-  kubernetes_version         = var.cluster_version
-  ip_family                  = "ipv6"
-  create_cni_ipv6_iam_policy = true
+  name               = local.name
+  kubernetes_version = var.cluster_version
+  ip_family          = "ipv6"
+
+  # AmazonEKS_CNI_IPv6_Policy is account-level: the module creates it under
+  # that fixed name, because the node group and Karpenter sub-modules attach
+  # it by name, so it can't be prefixed with the cluster name. The first
+  # cluster in an account creates it; every later one sets this false in
+  # terraform.tfvars and attaches the existing policy.
+  create_cni_ipv6_iam_policy = var.create_cni_ipv6_iam_policy
 
   # Emit all EKS control-plane log types to CloudWatch. The module default omits
   # controllerManager and scheduler; enabling every type (notably the audit log)

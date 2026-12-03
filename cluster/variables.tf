@@ -47,6 +47,10 @@ variable "eks_addon_version_snapshot-controller" {
 variable "eks_addon_version_vpc-cni" {
   type = string
 }
+variable "keep_unprefixed_iam_roles" {
+  type        = bool
+  description = "Keeps the old, unprefixed IAM roles (cert-manager, karpenter-node, ...) alongside the <cluster_name>-prefixed ones, so a cluster created before the roles were prefixed can switch over without downtime (UPGRADING.md, v2). False for every new cluster: the unprefixed names collide between clusters in one AWS account."
+}
 variable "node_group_generations" {
   type = map(object({
     instance_types = list(string)
@@ -98,6 +102,10 @@ variable "create_route53_zone" {
   type    = bool
   default = true
 }
+variable "create_cni_ipv6_iam_policy" {
+  type        = bool
+  description = "Creates the account-level AmazonEKS_CNI_IPv6_Policy IAM policy that the node roles attach (main.tf). Its name is fixed, so only one cluster per AWS account can create it: set true on the first cluster in an account and false on every other. Destroying the cluster that owns it breaks the others, so move ownership first."
+}
 variable "create_spot_service_linked_role" {
   type        = bool
   description = "Creates the account-level AWSServiceRoleForEC2Spot service-linked role that spot NodePools depend on. Set false if the account already has it (any prior spot use creates it implicitly) or another stack manages it — see cluster/karpenter.tf."
@@ -112,6 +120,24 @@ variable "replica_region" {
 }
 variable "region" {
   type = string
+}
+variable "template_major_version" {
+  type        = number
+  description = "The breaking change of aws-eks-template this cluster is up to: 2 once the steps under v2 in UPGRADING.md are done, and so on. Set in cluster/template-version.auto.tfvars, which only exists in cluster repos."
+  # The one default in this file, on purpose. The value can't live in
+  # terraform.tfvars with the rest: the template ships that file, so a
+  # `git merge` of the template would raise the number in the cluster repo
+  # and switch off the check below. quickstart.sh writes
+  # template-version.auto.tfvars instead, which the template never contains.
+  # A cluster from before v2 has no such file, and the default makes it count
+  # as 1, so it gets the error message below rather than "no value for
+  # required variable".
+  default = 1
+
+  validation {
+    condition     = var.template_major_version == 2
+    error_message = "This code has breaking change v2 of aws-eks-template in it, but this cluster is on v${var.template_major_version} (cluster/template-version.auto.tfvars; v1 if that file is missing). Applying it as-is could replace or delete resources your cluster depends on. Follow UPGRADING.md, one breaking change at a time."
+  }
 }
 variable "tags_git_repo" {
   type        = string

@@ -2,9 +2,9 @@ module "external_dns_irsa" {
   source  = "terraform-aws-modules/iam/aws//modules/iam-role-for-service-accounts"
   version = "6.11.3"
 
-  count = var.enable_route53 ? 1 : 0
+  for_each = var.enable_route53 ? local.iam_role_name_prefixes : {}
 
-  name            = "external-dns"
+  name            = "${each.value}external-dns"
   use_name_prefix = false
 
   attach_external_dns_policy    = true
@@ -20,5 +20,5 @@ module "external_dns_irsa" {
 
 output "external_dns_role_arn" {
   description = "IRSA role ARN for external-dns's ServiceAccount. Set this as the eks.amazonaws.com/role-arn annotation on the external-dns ServiceAccount in fluxcd-template (AWS/Route53 provider only)."
-  value       = var.enable_route53 ? module.external_dns_irsa[0].arn : null
+  value       = var.enable_route53 ? module.external_dns_irsa["current"].arn : null
 }

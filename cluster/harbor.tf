@@ -186,9 +186,9 @@ module "harbor_registry_irsa" {
   source  = "terraform-aws-modules/iam/aws//modules/iam-role-for-service-accounts"
   version = "6.11.3"
 
-  count = var.enable_harbor ? 1 : 0
+  for_each = var.enable_harbor ? local.iam_role_name_prefixes : {}
 
-  name            = "harbor-registry"
+  name            = "${each.value}harbor-registry"
   use_name_prefix = false
 
   policies = {
@@ -214,7 +214,7 @@ output "harbor_registry_bucket_name" {
 
 output "harbor_registry_role_arn" {
   description = "IRSA role ARN for the harbor-registry ServiceAccount. Set this as the eks.amazonaws.com/role-arn annotation in apps/harbor/serviceaccount-registry.yaml in fluxcd-template (replace_placeholders.sh fills in the account ID)."
-  value       = one(module.harbor_registry_irsa[*].arn)
+  value       = var.enable_harbor ? module.harbor_registry_irsa["current"].arn : null
 }
 
 ################################################################################
@@ -270,9 +270,9 @@ module "harbor_core_irsa" {
   source  = "terraform-aws-modules/iam/aws//modules/iam-role-for-service-accounts"
   version = "6.11.3"
 
-  count = var.enable_harbor && var.enable_harbor_ecr_proxy ? 1 : 0
+  for_each = var.enable_harbor && var.enable_harbor_ecr_proxy ? local.iam_role_name_prefixes : {}
 
-  name            = "harbor-core"
+  name            = "${each.value}harbor-core"
   use_name_prefix = false
 
   policies = {
@@ -291,5 +291,5 @@ module "harbor_core_irsa" {
 
 output "harbor_core_role_arn" {
   description = "IRSA role ARN for the harbor-core ServiceAccount, which pulls this account's ECR images into Harbor's pull-through cache. Set this as the eks.amazonaws.com/role-arn annotation in apps/harbor/serviceaccount-core.yaml in fluxcd-template (replace_placeholders.sh fills in the account ID)."
-  value       = one(module.harbor_core_irsa[*].arn)
+  value       = var.enable_harbor && var.enable_harbor_ecr_proxy ? module.harbor_core_irsa["current"].arn : null
 }

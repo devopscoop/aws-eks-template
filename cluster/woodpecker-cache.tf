@@ -134,9 +134,9 @@ module "woodpecker_cache_irsa" {
   source  = "terraform-aws-modules/iam/aws//modules/iam-role-for-service-accounts"
   version = "6.11.3"
 
-  count = var.enable_woodpecker_cache ? 1 : 0
+  for_each = var.enable_woodpecker_cache ? local.iam_role_name_prefixes : {}
 
-  name            = "woodpecker-cache"
+  name            = "${each.value}woodpecker-cache"
   use_name_prefix = false
 
   policies = {
@@ -160,5 +160,5 @@ output "woodpecker_cache_bucket_name" {
 
 output "woodpecker_cache_role_arn" {
   description = "IRSA role ARN for the woodpecker-cache ServiceAccount. Set this as the eks.amazonaws.com/role-arn annotation on that ServiceAccount in apps/woodpecker in fluxcd-template."
-  value       = one(module.woodpecker_cache_irsa[*].arn)
+  value       = var.enable_woodpecker_cache ? module.woodpecker_cache_irsa["current"].arn : null
 }

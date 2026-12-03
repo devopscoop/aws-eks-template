@@ -1,9 +1,9 @@
 module "image_reflector_controller_irsa" {
-  source  = "terraform-aws-modules/iam/aws//modules/iam-role-for-service-accounts"
-  version = "6.11.3"
-  count   = var.enable_image_reflector_controller ? 1 : 0
+  source   = "terraform-aws-modules/iam/aws//modules/iam-role-for-service-accounts"
+  version  = "6.11.3"
+  for_each = var.enable_image_reflector_controller ? local.iam_role_name_prefixes : {}
 
-  name            = "flux-image-reflector-controller"
+  name            = "${each.value}flux-image-reflector-controller"
   use_name_prefix = false
 
   oidc_providers = {
@@ -20,5 +20,5 @@ module "image_reflector_controller_irsa" {
 
 output "image_reflector_controller_role_arn" {
   description = "IAM role ARN for the Flux image-reflector-controller"
-  value       = one(module.image_reflector_controller_irsa[*].arn)
+  value       = var.enable_image_reflector_controller ? module.image_reflector_controller_irsa["current"].arn : null
 }
