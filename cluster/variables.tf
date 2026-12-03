@@ -123,11 +123,20 @@ variable "region" {
 }
 variable "template_major_version" {
   type        = number
-  description = "The major version of aws-eks-template this cluster is on. A new major version has a breaking change, and this stops it being applied by accident: follow the steps for that version in UPGRADING.md, which say when to raise this number. Never raise it by more than one at a time."
+  description = "The breaking change of aws-eks-template this cluster is up to: 2 once the steps under v2 in UPGRADING.md are done, and so on. Set in cluster/template-version.auto.tfvars, which only exists in cluster repos."
+  # The one default in this file, on purpose. The value can't live in
+  # terraform.tfvars with the rest: the template ships that file, so a
+  # `git merge` of the template would raise the number in the cluster repo
+  # and switch off the check below. quickstart.sh writes
+  # template-version.auto.tfvars instead, which the template never contains.
+  # A cluster from before v2 has no such file, and the default makes it count
+  # as 1, so it gets the error message below rather than "no value for
+  # required variable".
+  default = 1
 
   validation {
     condition     = var.template_major_version == 2
-    error_message = "This code is aws-eks-template v2, but template_major_version in terraform.tfvars is ${var.template_major_version}. Applying it as-is could replace or delete resources your cluster depends on. Follow UPGRADING.md, one major version at a time."
+    error_message = "This code has breaking change v2 of aws-eks-template in it, but this cluster is on v${var.template_major_version} (cluster/template-version.auto.tfvars; v1 if that file is missing). Applying it as-is could replace or delete resources your cluster depends on. Follow UPGRADING.md, one breaking change at a time."
   }
 }
 variable "tags_git_repo" {

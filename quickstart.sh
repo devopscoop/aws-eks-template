@@ -55,5 +55,16 @@ if [[ "$method" == "subtree" ]]; then
 
 fi
 
+# Record which breaking change of the template this cluster starts on, in a
+# file the template itself never contains, so merging a newer template can't
+# change it. `tofu plan` compares it with the number the code expects; see
+# UPGRADING.md.
+template_major_version=$(sed -nE 's/^ *condition *= *var\.template_major_version == ([0-9]+)$/\1/p' "${SCRIPT_DIR}/cluster/variables.tf")
+cat > "${SCRIPT_DIR}/cluster/template-version.auto.tfvars" <<EOF
+# The breaking change of aws-eks-template this cluster is up to. Only change
+# it when UPGRADING.md tells you to.
+template_major_version = ${template_major_version}
+EOF
+
 # Your fork or subtree of this repo shouldn't have the devopscoop CODEOWNERS file.
 rm "${SCRIPT_DIR}/CODEOWNERS"

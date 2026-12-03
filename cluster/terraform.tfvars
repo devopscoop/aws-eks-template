@@ -1,8 +1,3 @@
-# The major version of aws-eks-template this cluster is on. The plan fails if
-# it differs from the one the code expects. Only change it when UPGRADING.md
-# tells you to.
-template_major_version = 2
-
 bucket = "project1-dev-tf-state-us-east-2"
 
 # These should be the same as the ones in bootstrap/terraform.tfvars.

@@ -42,21 +42,19 @@ New code must use those exact literals for those four concepts, or a fork will s
 
 ### Variables
 
-`variables.tf` declares types and descriptions only — **no defaults**. Every value lives in `terraform.tfvars` so there is one place to look. `cluster_name` and `region` appear in both `bootstrap/terraform.tfvars` and `cluster/terraform.tfvars` and must match.
+`variables.tf` declares types and descriptions only — **no defaults** (one exception, `template_major_version`: see Breaking changes). Every value lives in `terraform.tfvars` so there is one place to look. `cluster_name` and `region` appear in both `bootstrap/terraform.tfvars` and `cluster/terraform.tfvars` and must match.
 
-### Versions and breaking changes
+### Breaking changes
 
-Releases are git tags, `vMAJOR.MINOR.PATCH`. Cluster repos upgrade by merging tags, one major version at a time (`UPGRADING.md`).
+A cluster repo takes a template update by merging it. A change is **breaking** when applying it to an existing cluster, with no other action, would replace or delete something the cluster depends on, or when it needs a coordinated change in fluxcd-template. Breaking changes are numbered, and that number is the only version this repo has: there are no minor or patch releases. A breaking change must:
 
-`.github/workflows/release-tag.yaml` tags every commit on `main`; nobody tags by hand. The major version follows the code (below). A pull request with the `semver:minor` label is a minor version: use it for a new feature or option. A Renovate pull request is a minor version when it carries a minor or major dependency update, read from the table in its description. Everything else is a patch. The tags reach the other remotes through the maintainers' `git-sync-all` job, not from CI.
+- ship as add, switch, remove: the change that adds the new thing keeps the old one behind a variable, and a later breaking change removes it. Never rename in one step.
+- add a section for the new number to `UPGRADING.md`, with the exact steps and what the plan must and must not show.
+- raise the number in the `template_major_version` validation in `cluster/variables.tf` (condition and error message) by one. This is what stops a fork from applying the change by merging `main`.
 
-A change is **breaking** when applying it to an existing cluster, with no other action, would replace or delete something the cluster depends on, or when it needs a coordinated change in fluxcd-template. A breaking change must:
+`.github/workflows/release-tag.yaml` then tags the merge `vN` on its own, because the number went up; nobody tags by hand. It refuses if the number went up by more than one. The tags reach the other remotes through the maintainers' `git-sync-all` job, not from CI.
 
-- ship as add, switch, remove: the release that adds the new thing keeps the old one behind a variable, and a later major version removes it. Never rename in one step.
-- add a section for the new major version to `UPGRADING.md`, with the exact steps and what the plan must and must not show.
-- raise the number in the `template_major_version` validation in `cluster/variables.tf` (condition and error message) and in `cluster/terraform.tfvars`. This is what stops a fork from applying the change by merging `main`.
-
-The release workflow then tags the merge `vN.0.0` on its own, because the number went up. It refuses to tag if the number went up by more than one, or down.
+A cluster's own number lives in `cluster/template-version.auto.tfvars`, which `quickstart.sh` writes. Never add that file to the template, and never move the value into `terraform.tfvars`: a merge of the template would then raise a cluster's number for it and switch the check off. That is also why `template_major_version` is the one variable with a default.
 
 A new required variable is not breaking by itself, but say in `UPGRADING.md` what value an existing cluster needs when the safe value differs from the template's.
 
