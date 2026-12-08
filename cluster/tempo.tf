@@ -149,7 +149,7 @@ resource "aws_iam_policy" "tempo_s3" {
 
 module "tempo_irsa" {
   source  = "terraform-aws-modules/iam/aws//modules/iam-role-for-service-accounts"
-  version = "6.11.3"
+  version = "6.12.0"
 
   count = var.enable_tempo ? 1 : 0
 
