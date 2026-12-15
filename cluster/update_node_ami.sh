@@ -28,9 +28,10 @@ export AWS_REGION
 cluster_version=$(sed -nE "s/^cluster_version[^=]*=[ \t]+['\"]?([^'\"]+)['\"]?/\1/p" "$tfvars_file")
 
 # AWS publishes the EKS-optimized AMI metadata as public SSM parameters, one
-# tree per AMI family and architecture. The path below must match the node
-# groups' ami_type in main.tf: AL2023_x86_64_STANDARD is the module default, so
-# swap x86_64 for arm64 here if you uncomment the ARM ami_type there.
+# tree per AMI family and architecture. The node groups' ami_type is set per
+# generation (node_group_generations in the tfvars file), and one pin covers
+# both architectures: AL2023 publishes its x86_64 and arm64 standard AMIs under
+# the same release version, so the x86_64 tree below answers for either.
 #
 # A release version belongs to exactly one Kubernetes minor, which is why this
 # reads cluster_version rather than taking an argument — bump cluster_version
