@@ -271,9 +271,12 @@ module "eks" {
         enabled = true
       }
 
-      # Set per generation in node_group_generations (terraform.tfvars). For an
-      # ARM type such as t4g.large, also uncomment this and see update_node_ami.sh.
-      # ami_type       = "AL2023_ARM_64_STANDARD"
+      # Both set per generation in node_group_generations (terraform.tfvars).
+      # ami_type has to match the instance types' architecture, so a Graviton
+      # generation (r8g.4xlarge, say) sets AL2023_ARM_64_STANDARD; the others
+      # leave it out and get AL2023_x86_64_STANDARD. Like instance_types, it
+      # can't change in place: EKS replaces the group.
+      ami_type       = group.ami_type
       instance_types = group.instance_types
 
       # Pin the AMI rather than letting the module default it to "latest

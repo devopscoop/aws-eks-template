@@ -15,6 +15,7 @@ Each generation has a key made of a name and a generation number, and its node g
 - **The new type must fit the pods.** Check its allocatable memory and CPU against the requests of the largest pods that run on these nodes, plus the DaemonSets on every node (`kubectl describe node` on a current node shows both).
 - **The new type must not throttle the disks.** An instance's EBS baseline caps all of its volumes together. It needs to cover the provisioned IOPS and throughput of every volume attached to the node.
 - **The type must be offered in all three zones.**
+- **A different CPU architecture needs images built for it.** See step 1.
 - **Every node must be Ready, and nothing should already be disrupted.** A hung node wedges everything below, and a PDB that's already at its limit blocks the first drain.
 
   ```shell
@@ -43,6 +44,14 @@ node_group_generations = {
   ng-2 = { instance_types = ["<new type>"] }
 }
 ```
+
+Moving to another CPU architecture needs `ami_type` on the new generation too, because the AMI has to match the instance type. It defaults to `AL2023_x86_64_STANDARD`, so a Graviton generation sets it:
+
+```hcl
+  ng-2 = { instance_types = ["<arm64 type>"], ami_type = "AL2023_ARM_64_STANDARD" }
+```
+
+Before that PR merges, every image that can land on these nodes needs an arm64 build: the pods that run there today, the DaemonSets, and anything a pod mounts as an image volume (CloudNativePG extension images). A pod that tolerates `CriticalAddonsOnly` can be scheduled onto the new nodes as soon as they are Ready, and one whose image has no arm64 build then sits in `ImagePullBackOff`.
 
 **Read the plan before merging.** It must contain only `+`: the three new node groups, their launch templates and IAM roles, and three CPU alarms (`cluster/cloudwatch-alarms.tf` makes one per group). Any `-` or `-/+` on an `aws_eks_node_group` means a live group would be replaced. Stop and fix the change.
 

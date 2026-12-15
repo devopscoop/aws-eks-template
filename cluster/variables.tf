@@ -50,12 +50,21 @@ variable "eks_addon_version_vpc-cni" {
 variable "node_group_generations" {
   type = map(object({
     instance_types = list(string)
+    # The EKS AMI type, which has to match the instance types' architecture:
+    # AL2023_x86_64_STANDARD or AL2023_ARM_64_STANDARD (Graviton). Left out, a
+    # generation gets the x86_64 one, the EKS module's own default, so adding
+    # this attribute changed nothing for the generations that predate it.
+    ami_type = optional(string, "AL2023_x86_64_STANDARD")
   }))
   description = "Generations of EKS managed node groups (main.tf), keyed by a name and generation such as ng-1. Each generation gets one node group per zone, named <key>-<zone> (ng-1-a, ng-1-b, ng-1-c). Changing a generation's instance_types replaces its groups, and EKS terminates a deleted group's nodes regardless of PodDisruptionBudgets, so change instance types by adding the next generation (ng-2) instead: docs/changing-instance-types.md. Never rename or reuse a key, since a group's name comes from it and renaming replaces the group too."
 
   validation {
     condition     = length(var.node_group_generations) > 0
     error_message = "node_group_generations must keep at least one generation; removing the last one deletes every managed node group."
+  }
+  validation {
+    condition     = alltrue([for group in values(var.node_group_generations) : contains(["AL2023_x86_64_STANDARD", "AL2023_ARM_64_STANDARD"], group.ami_type)])
+    error_message = "node_group_generations ami_type must be AL2023_x86_64_STANDARD or AL2023_ARM_64_STANDARD: node_ami_release_version pins an AL2023 standard release, which both architectures publish under the same version."
   }
   validation {
     condition     = alltrue([for generation in keys(var.node_group_generations) : can(regex("^[A-Za-z0-9][A-Za-z0-9_-]{0,19}$", generation))])
